@@ -12,22 +12,22 @@ function Login() {
     username:"",
     password:""
   })
-  function handlesubmit(e){
-    e.preventDefault();
-     console.log("Login page",logindata)
-     const registerdata=location.state
-     console.log("Register", registerdata)
-     if(logindata.username===registerdata.name && logindata.password===registerdata.password){
-      console.log("if success")
-      navigate("/dashboard",{
-        state:logindata
-      });
+  //function handlesubmit(e){
+  //e.preventDefault();
+  // console.log("Login page",logindata)
+  //   const registerdata=location.state
+  //   console.log("Register", registerdata)
+  //  if(logindata.username===registerdata.name && logindata.password===registerdata.password){
+  //    console.log("if success")
+  //    navigate("/dashboard",{
+  //      state:logindata
+  //    });
 
-     }else{
-      console.log("Inpust must valid");
-     }
+  //   }else{
+  //    console.log("Inpust must valid");
+  //   }
      
-  }
+  //}
   function handlechange(e){
     e.preventDefault()
     setlogindata({
@@ -35,6 +35,18 @@ function Login() {
       [e.target.name]:e.target.value
   });
   }
+  const handlesubmit = async (event) => {
+    event.preventDefault();
+    try{
+      const response = await API.post("/api/users/login", logindata)
+      if(response.data.success === true){
+        alert("login success");
+        navigate("/dashboard", {state: response.data.user})
+      }
+    } catch(error){
+      console.log(error.response.data);
+    }
+  };
   return (
     <div>
 
