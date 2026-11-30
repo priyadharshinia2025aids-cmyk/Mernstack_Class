@@ -10,6 +10,7 @@ const registerUser = async(req, res) =>{
             password,
             age
         })
+        
 
         await data.save()
         res.status(200).json({
