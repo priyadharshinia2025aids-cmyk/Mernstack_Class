@@ -76,6 +76,25 @@ const loginUser = async(req,res) => {
         }
     })
     } catch(error){
+        if(error.message==="validationError"){
+            return res.status(400).json({
+                success:false,
+                message:"Validation error"
+            })
+        }
+        if(error.code===11000){
+            return res.status(409).json({
+                success:false,
+                message:"Duplicate entry"
+            })
+        }
+
+
+
+
+
+
+
         res.status(500).json({
             success:false,
             message: error
