@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
+import API from "../components/formSchema/api.js";
 
 function Login() {
   {/*const[email,setEmail] = useState('');
@@ -44,7 +45,7 @@ function Login() {
         navigate("/dashboard", {state: response.data.user})
       }
     } catch(error){
-      console.log(error.response.data);
+      console.log(error.response?.data);
     }
   };
   return (
