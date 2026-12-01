@@ -1,105 +1,131 @@
-const User = require("../models/user")
-const bcrypt=require("bcrypt")
 
-const registerUser = async(req, res) =>{
-    try{
-        const { name, email, password, age} = req.body
-        const hasespassword = await bcrypt.hash(password,10);
+const User = require("../models/user");
+const bcrypt = require("bcrypt");
 
-        if(!name || !email || !password || !age){
+const registerUser = async (req, res) => {
+    try {
+        const { name, email, password, age } = req.body;
+
+        if (!name || !email || !password || !age) {
             return res.status(400).json({
                 success: false,
-                message: "all fields are required"
-            })
+                message: "All fields are required"
+            });
         }
 
-        const existinguser = await User.findOne({email})
-        console.log(existinguser)
-        if(existinguser){
+        const hashedpassword = await bcrypt.hash(password, 10);
+
+        const existinguser = await User.findOne({ email });
+
+        if (existinguser) {
             return res.status(409).json({
                 success: false,
-                message: "user already exists",
+                message: "User already exists",
                 data: email
-            })
+            });
         }
 
-
+       
         const data = new User({
             name,
             email,
-            password:hasespassword,
+            password: hashedpassword,
             age
-        })
+        });
 
-        await data.save()
-        res.status(200).json({
+        
+        await data.save();
+
+        return res.status(200).json({
             success: true,
             message: "Data stored successfully",
-            data: data
-        })
+            data: {
+                id: data._id,
+                name: data.name,
+                email: data.email,
+                age: data.age
+            }
+        });
 
-    }catch(error){
-        res.status(500).json({
+    } catch (error) {
+        console.log("Registration Error:", error.message);
+
+        return res.status(500).json({
             success: false,
-            message: "Registraiton failed",
-            data: error
-        })
+            message: error.message
+        });
     }
-}
+};
 
 
-const loginUser = async(req,res) => {
-    try{
-        const {email, password} = req.body;
-        const validpassword = await bcrypt.compare(
-            password,userpassword
-        )
+const loginUser = async (req, res) => {
+    try {
+        const { email, password } = req.body;
 
-    const user = await User.findOne({email})
-    if(!user){
-        return res.status(400).json({
-            success: false,
-            message: "no user id found"
-        })
-    }
-    if(!validpassword){
-        return res.status(400).json({
-            success: false,
-            message: "password is wrong"
-        })
-    }
+        
+        const user = await User.findOne({ email });
 
-    res.status(200).json({
-        success: true,
-        message: "login success",
-        user: {
-            id: user._id,
-            name: user.name,
-            password: user.password,
-            email: user.email,
-            age: user.age
-        }
-    })
-    } catch(error){
-        if(error.message==="validationError"){
+        if (!user) {
             return res.status(400).json({
-                success:false,
-                message:"Validation error"
-            })
+                success: false,
+                message: "No user found"
+            });
         }
-        if(error.code===11000){
-            return res.status(409).json({
-                success:false,
-                message:"Duplicate entry"
-            })
+
+        
+        const validpassword = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!validpassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Password is wrong"
+            });
         }
+
+       
+        return res.status(200).json({
+            success: true,
+            message: "Login success",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                age: user.age
+            }
+        });
+
+    } catch (error) {
+        console.log("Login Error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+const getusers = async (req, res) => {
+    try {
+        const users = await User.find().select("-password");
+
+        res.status(200).json({
+            success: true,
+            message: "Data fetched successfully",
+            data: users
+        });
+
+    } catch (error) {
+        console.log("Get Users Error:", error.message);
 
         res.status(500).json({
-            success:false,
-            message: error
-        })
+            success: false,
+            message: error.message
+        });
     }
-}
+};
 
-
-module.exports = {registerUser, loginUser}
+module.exports = { registerUser, loginUser ,getusers};

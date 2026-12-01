@@ -9,10 +9,10 @@ function Login() {
   const location = useLocation();
   const registerdata = location.state;
   const navigate = useNavigate();
-  const[logindata,setlogindata]=useState({
-    username:"",
-    password:""
-  })
+  const [logindata, setlogindata] = useState({
+    email: "",
+    password: ""
+});
   //function handlesubmit(e){
   //e.preventDefault();
   // console.log("Login page",logindata)
@@ -37,26 +37,32 @@ function Login() {
   });
   }
   const handlesubmit = async (event) => {
-    event.preventDefault();
-    try{
-      const response = await API.post("/api/users/login", logindata)
-      if(response.data.success === true){
-        alert("login success");
-        navigate("/dashboard", {state: response.data.user})
-      }
-    } catch(error){
-      console.log(error.response?.data);
+  event.preventDefault();
+
+  try {
+    const response = await API.post("/api/users/login", logindata);
+
+    if (response.data.success === true) {
+      alert("login success");
+      navigate("/dashboard", {
+        state: response.data.user
+      });
     }
-  };
+
+  } catch (error) {
+    console.log("Backend response:", error.response?.data);
+    console.log("Actual error:", error.response?.data?.message);
+  }
+};
   return (
     <div>
 
      <form onSubmit={handlesubmit}>
        <input
-        type="text"
+        type="email"
         required
-        placeholder="Enter your username"
-        name="username"
+        placeholder="Enter your email"
+        name="email"
         onChange={handlechange}
       />
 
