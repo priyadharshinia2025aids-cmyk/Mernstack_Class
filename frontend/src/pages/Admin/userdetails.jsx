@@ -1,6 +1,6 @@
 function AdminUserdetails() {
     return ( 
-         <>Welcome to Admin userdetails</>
+         <>Welcome to Admin userdetails.</>
      );
 }
 
