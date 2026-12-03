@@ -4,6 +4,11 @@ const router = express.Router();
 const { getusers, getuserbyId} = require("../controller/userController");
 const authmiddleware = require("../middleware/authmiddleware");
 const authorizedrole = require("../middleware/rolemiddleware");
+router.get("/getusers",
+    authmiddleware,
+    authorizedrole("admin"),
+    getuserbyId
+)
 
 
 router.get("/getusersbyId",

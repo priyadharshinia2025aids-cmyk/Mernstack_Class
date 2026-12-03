@@ -58,11 +58,7 @@ const registerUser = async(req, res) =>{
             })
         }
 
-        res.status(500).json({
-            success: false,
-            message: "Registraiton failed",
-            data: error.message
-        })
+        next(error)
     }
 }
 
@@ -111,10 +107,7 @@ const loginUser = async(req,res) => {
         }
     })
     } catch(error){
-        res.status(500).json({
-            success:false,
-            message: error
-        })
+        next(error)
     }
 }
 
