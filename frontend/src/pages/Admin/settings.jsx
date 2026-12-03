@@ -1,6 +1,6 @@
 function AdminSettings() {
     return ( 
-         <>Welcome to Admin Settings</>
+         <>Welcome to Admin Settings!</>
      );
 }
 
