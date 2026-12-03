@@ -103,7 +103,7 @@ function App() {
         <Route path = "/settings" element = {<Settings/>}/>
         <Route path = "register" element = {<Register/>}/>
         <Route path = "admin" element = {<Admin/>}>
-          <Route path = "admin_dashboard" element = {<AdminDashboard/>}/>
+          <Route path = "admindashboard" element = {<AdminDashboard/>}/>
           <Route path = "userdetails" element = {<AdminUserdetails/>}/>
           <Route path = "AdminSettings" element = {<AdminSettings/>}/>
 

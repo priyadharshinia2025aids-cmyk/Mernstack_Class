@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import API from "../components/formSchema/api.js";
+import {jwtDecode} from "jwt-decode"
+import Admin from "./Admin/adminlayout.jsx";
 
 function Login() {
   {/*const[email,setEmail] = useState('');
@@ -37,23 +39,29 @@ function Login() {
   });
   }
   const handlesubmit = async (event) => {
-  event.preventDefault();
+    event.preventDefault();
+    try{
+      const response = await API.post("/api/auth/login", logindata)
+      if(response.data.success === true){
+        
+        localStorage.setItem("token", response.data.token)
+        const decode = jwtDecode(response.data.token)
+        console.log(decode)
+        if(decode.role==="admin"){
+          alert("");
+          navigate("/admin/admindashboard", {state: response.data.user})
+        }else{
+          alert("login success");
+          navigate("/dashboard", {state: response.data.user})
+        }
 
-  try {
-    const response = await API.post("/api/users/login", logindata);
-
-    if (response.data.success === true) {
-      alert("login success");
-      navigate("/dashboard", {
-        state: response.data.user
-      });
+        }
+        
+        
+    } catch(error){
+      console.log(error.response.data);
     }
-
-  } catch (error) {
-    console.log("Backend response:", error.response?.data);
-    console.log("Actual error:", error.response?.data?.message);
-  }
-};
+  };
   return (
     <div>
 
