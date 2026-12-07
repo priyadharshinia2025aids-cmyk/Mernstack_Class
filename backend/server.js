@@ -9,12 +9,17 @@ connectDB()
 const authRoutes = require("./routes/authRoutes")
 const userRoutes = require("./routes/userRoutes");
 const {errormiddleware}=require("./middleware/errorhandlingmiddleware")
+const limiter=require("./middleware/ratelimitmiddleware")
 
+app.use(limiter)
 app.use(cors())
 app.use(express.json())
-app.use("/api/users", userRoutes);
-app.use("/api/auth", authRoutes );
+app.use("/api/auth",limiter, authRoutes );
+app.use("/api/users", limiter,userRoutes);
+
 app.use(errormiddleware)
+
+
 
 
 app.get("/api/get",(req,res)=>{
