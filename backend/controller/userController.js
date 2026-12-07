@@ -33,4 +33,53 @@ const getuserbyId = async(req,res)=>{
         })
     }
 }
-module.exports = {getusers,getuserbyId}
+
+const updateuserprofile = async(req,res,next)=>{
+    try{
+        const{id,name,email,age}=req.body
+        const update ={}
+        if(id===undefined){
+            return req.status(400).json({
+                succcess:false,
+                message:"need id to update"
+            })
+        }
+
+        if(name!== undefined) update.name =name
+        if(email!== undefined) update.email =email
+        if(age!== undefined) update.age =age
+
+        if(Object.keys(update).length === 0){
+            return req.status(400).json({
+                success:false,
+                message:"no new data to update"
+            })
+        }
+        const updateduser=await User.findByIdAndUpdate(
+            id,
+            update,
+            {
+                new:true,
+                runValidators:true
+  
+            }
+        ).select("-password")
+
+        if(!updateduser){
+            return res.status(404).json({
+                success:false,
+                message:"no user id found"
+            })
+
+        }
+        req.status(200).json({
+            success:true,
+            message:"data updated",
+            data:updateduser
+        })
+ 
+    }catch(error){
+        next(error)
+    }
+}
+module.exports = {getusers,getuserbyId,updateuserprofile}
