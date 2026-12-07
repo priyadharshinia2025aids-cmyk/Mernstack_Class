@@ -25,7 +25,7 @@ function AdminDashboard() {
 
     return (
         <div>
-            <h2>Welcome to Admin Dashboard</h2>
+            <h2>Welcome to Admin Dashboard.</h2>
 
             <table>
                 <thead>
