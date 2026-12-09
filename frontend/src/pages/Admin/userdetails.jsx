@@ -6,8 +6,7 @@ function Details() {
     const [userdata, setUserdata] = useState([]);
 
 
-      useEffect( () => {
-        const getdata = async()=>{
+             const getdata = async()=>{
             try {
               const token = localStorage.getItem("token")
               const response = await API.get("/api/users/getusers",{
@@ -23,12 +22,35 @@ function Details() {
         } catch (error) {
           console.log(error.response.data);
         }
-        }
-        getdata()
-      }, []);
+        };
+        useEffect(()=> {
+          getdata();
+        },[]);
+
+        const handledelete = async (userID) => {
+    try {
+      const response = await API.delete(`/api/user/delete/${userID}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (response.data.success === true) {
+        alert("User deleted");
+        getdata();
+      } else {
+        console.log(response.data);
+      }
+    } catch (error) {
+      console.log(error.response.data);
+    }
+  };
+        
+      
     
       return (
-        <div className="bg-amber-200 h-screen w-full">
+        <>
+        {userdata.length>0?(
+          <div className="bg-amber-200 h-screen w-full">
           <h1>Admin Dashboard</h1>
           <table className="bg-white border-amber-500 m-5 border-2 w-[70%] ">
             <thead className="border-b-2 bg-gray-200">
@@ -53,6 +75,12 @@ function Details() {
             </tbody>
           </table>
         </div>
+        ):(
+          <div>No user data to display</div>
+        )}
+        </>
+
+        
       );
 }
 
