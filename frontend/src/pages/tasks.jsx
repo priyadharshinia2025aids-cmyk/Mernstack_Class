@@ -1,5 +1,5 @@
 import { useEffect,useState } from "react";
-import API from "../components/api";
+import API from "../components/formSchema/api";
 
 function Tasks() {
     const [tasks,setTasks] = useState([]);
