@@ -16,7 +16,7 @@ const app = express()
 
 const allowedorigins = [
     "http://localhost:5173",
-    "mernstack-class.vercel.app"
+    "https://mernstack-class.vercel.app"
 
 ]
 

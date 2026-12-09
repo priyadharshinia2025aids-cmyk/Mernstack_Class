@@ -2,6 +2,6 @@ import axios from "axios";
 
 
 const API = axios.create({
-    baseURL:"http://localhost:500/"
+    baseURL:"https://mernstack-class-4afn.vercel.app"
 })
 export default API;
