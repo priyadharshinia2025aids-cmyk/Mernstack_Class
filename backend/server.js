@@ -1,48 +1,56 @@
-const express = require("express")
-const cors = require("cors")
-const connectDB = require("./config/db")
-const dotenv = require("dotenv")
-dotenv.config()
-connectDB()
+const express = require("express");
+const cors = require("cors");
+const connectDB = require("./config/db");
+const dotenv = require("dotenv");
 
-const authRoutes = require("./routes/authRoutes")
-const userRoutes = require("./routes/userRoutes")
+dotenv.config();
+connectDB();
+
+const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 const taskRoutes = require("./routes/taskRoutes");
+const projectroutes = require("./routes/projectroutes");
+const teamRoutes = require("./routes/teamroutes");
 
-const errormiddleware = require("./middleware/errorhandlingmiddleware")
+const errormiddleware = require("./middleware/errorhandlingmiddleware");
 const limiter = require("./middleware/ratelimitmiddleware");
-const app = express()
 
+const app = express();
 
 const allowedorigins = [
     "http://localhost:5173",
     "https://mernstack-class.vercel.app"
-
-]
+];
 
 const corsOptions = {
-    origin: function(origin, callback){
-        if(!origin){
-            return callback(null, true)
+    origin: function(origin, callback) {
+        if (!origin) {
+            return callback(null, true);
         }
-        if(allowedorigins.includes(origin)){
+
+        if (allowedorigins.includes(origin)) {
             callback(null, true);
-        }else{
-            callback(new Error("Not allowed by CORS"))
+        } else {
+            callback(new Error("Not allowed by CORS"));
         }
     },
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
-    allowedHeader: ["Content-type","Authorization"]
-}
-app.use(cors(corsOptions))
-app.use(express.json())
+    allowedHeaders: ["Content-Type", "Authorization"]
+};
 
-app.use(limiter)
-app.use("/api/auth",authRoutes);
-app.use("/api/users",limiter, userRoutes);
+app.use(cors(corsOptions));
+app.use(express.json());
+
+app.use(limiter);
+
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/projects", projectroutes);
+app.use("/api/team", teamRoutes);
 
-app.use(errormiddleware)
-app.listen(500,()=>{
-    console.log("Server is running on port 500")
-})
+app.use(errormiddleware);
+
+app.listen(500, () => {
+    console.log("Server is running on port 500");
+});
