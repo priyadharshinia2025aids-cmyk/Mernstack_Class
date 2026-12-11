@@ -5,10 +5,17 @@ import API from "../components/formSchema/api";
 function Tasks() {
 
     const [tasks, setTasks] = useState([]);
+    const [projects, setProjects] = useState([]);
+
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [dueDate, setDueDate] = useState("");
+
+    const [selectedProject, setSelectedProject] = useState("");
+    const [assignedTo, setAssignedTo] = useState("");
+
     const [editId, setEditId] = useState(null);
+    const [loadingProjects, setLoadingProjects] = useState(false);
 
     const token = localStorage.getItem("token");
 
@@ -23,56 +30,158 @@ function Tasks() {
         try {
             const response = await API.get("/api/tasks/get", config);
 
-            if (response.data.success) {
-                setTasks(response.data.data);
+            const taskData = response.data.data;
+
+            if (response.data.success && Array.isArray(taskData)) {
+                setTasks(taskData);
             }
 
         } catch (error) {
-            console.log(error.response?.data?.message || error.message);
+            console.log(
+                "TASK ERROR:",
+                error.response?.data || error.message
+            );
+        }
+    };
+
+    // GET PROJECTS
+    const getProjects = async () => {
+        try {
+            setLoadingProjects(true);
+
+            const response = await API.get("/api/projects/get", config);
+
+            console.log("PROJECT RESPONSE:", response.data);
+
+            const projectData = response.data.data;
+
+            if (response.data.success && Array.isArray(projectData)) {
+                setProjects(projectData);
+            } else if (Array.isArray(response.data)) {
+                setProjects(response.data);
+            } else {
+                setProjects([]);
+                console.log("Projects data is not an array");
+            }
+
+        } catch (error) {
+            console.log(
+                "PROJECT ERROR:",
+                error.response?.data || error.message
+            );
+
+            setProjects([]);
+
+        } finally {
+            setLoadingProjects(false);
         }
     };
 
     useEffect(() => {
+        getProjects();
         getTasks();
     }, []);
+
+    // GET SELECTED PROJECT
+    const selectedProjectData = projects.find(
+        (project) => project._id === selectedProject
+    );
+
+    const allocatedMembers =
+        selectedProjectData?.teamMembers || [];
+
+    // RESET FORM
+    const resetForm = () => {
+        setEditId(null);
+        setTitle("");
+        setDescription("");
+        setDueDate("");
+        setSelectedProject("");
+        setAssignedTo("");
+    };
+
+    // CHANGE PROJECT
+    const handleProjectChange = (e) => {
+        setSelectedProject(e.target.value);
+        setAssignedTo("");
+    };
 
     // ADD TASK
     const addTask = async (e) => {
         e.preventDefault();
 
+        if (!selectedProject) {
+            alert("Please select a project");
+            return;
+        }
+
+        if (!assignedTo) {
+            alert("Please assign a team member");
+            return;
+        }
+
         try {
             const response = await API.post(
                 "/api/tasks/add",
-                { title, description, dueDate },
+                {
+                    title,
+                    description,
+                    dueDate,
+                    project_id: selectedProject,
+                    assigned_to: assignedTo
+                },
                 config
             );
 
             if (response.data.success) {
                 alert("Task added successfully");
 
-                setTitle("");
-                setDescription("");
-                setDueDate("");
-
+                resetForm();
                 getTasks();
             }
 
         } catch (error) {
-            alert(error.response?.data?.message || error.message);
+            alert(
+                error.response?.data?.message || error.message
+            );
         }
     };
 
     // EDIT TASK
     const editTask = (task) => {
+
         setEditId(task._id);
         setTitle(task.title);
         setDescription(task.description || "");
-        setDueDate(task.dueDate ? task.dueDate.split("T")[0] : "");
+
+        setDueDate(
+            task.dueDate
+                ? task.dueDate.split("T")[0]
+                : ""
+        );
+
+        const projectId =
+            typeof task.project_id === "object"
+                ? task.project_id?._id
+                : task.project_id;
+
+        const memberId =
+            typeof task.assigned_to === "object"
+                ? task.assigned_to?._id
+                : task.assigned_to;
+
+        setSelectedProject(projectId || "");
+        setAssignedTo(memberId || "");
     };
 
     // UPDATE TASK
     const updateTask = async (e) => {
         e.preventDefault();
+
+        if (!selectedProject || !assignedTo) {
+            alert("Please select a project and team member");
+            return;
+        }
 
         try {
             const response = await API.patch(
@@ -81,7 +190,9 @@ function Tasks() {
                     id: editId,
                     title,
                     description,
-                    dueDate
+                    dueDate,
+                    project_id: selectedProject,
+                    assigned_to: assignedTo
                 },
                 config
             );
@@ -89,21 +200,26 @@ function Tasks() {
             if (response.data.success) {
                 alert("Task updated successfully");
 
-                setEditId(null);
-                setTitle("");
-                setDescription("");
-                setDueDate("");
-
+                resetForm();
                 getTasks();
             }
 
         } catch (error) {
-            alert(error.response?.data?.message || error.message);
+            alert(
+                error.response?.data?.message || error.message
+            );
         }
     };
 
     // DELETE TASK
     const deleteTask = async (id) => {
+
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this task?"
+        );
+
+        if (!confirmDelete) return;
+
         try {
             const response = await API.delete(
                 "/api/tasks/delete",
@@ -119,13 +235,26 @@ function Tasks() {
             }
 
         } catch (error) {
-            alert(error.response?.data?.message || error.message);
+            alert(
+                error.response?.data?.message || error.message
+            );
         }
     };
 
     // TOGGLE COMPLETED
     const toggleTask = async (task) => {
+
         try {
+            const projectId =
+                typeof task.project_id === "object"
+                    ? task.project_id?._id
+                    : task.project_id;
+
+            const memberId =
+                typeof task.assigned_to === "object"
+                    ? task.assigned_to?._id
+                    : task.assigned_to;
+
             const response = await API.patch(
                 "/api/tasks/update",
                 {
@@ -133,6 +262,8 @@ function Tasks() {
                     title: task.title,
                     description: task.description,
                     dueDate: task.dueDate,
+                    project_id: projectId,
+                    assigned_to: memberId,
                     completed: !task.completed
                 },
                 config
@@ -143,20 +274,24 @@ function Tasks() {
             }
 
         } catch (error) {
-            alert(error.response?.data?.message || error.message);
+            alert(
+                error.response?.data?.message || error.message
+            );
         }
     };
 
     return (
+
         <div className="min-h-screen bg-purple-100 px-4 py-10">
 
-            <div className="mx-auto max-w-2xl">
+            <div className="mx-auto max-w-3xl">
 
                 <h1 className="mb-8 text-center text-3xl font-bold text-purple-800">
                     My To-Do List
                 </h1>
 
                 {/* TASK FORM */}
+
                 <form
                     onSubmit={editId ? updateTask : addTask}
                     className="mb-8 rounded-xl bg-white p-6 shadow-md"
@@ -166,30 +301,114 @@ function Tasks() {
                         {editId ? "Update Task" : "Add New Task"}
                     </h2>
 
+                    {/* TITLE */}
+
                     <input
                         type="text"
                         placeholder="Enter task title"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         required
-                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500"
                     />
+
+                    {/* DESCRIPTION */}
 
                     <textarea
                         placeholder="Enter task description"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         rows="3"
-                        className="mb-4 w-full resize-none rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                        className="mb-4 w-full resize-none rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500"
                     />
 
+                    {/* SELECT PROJECT */}
+
+                    <label className="mb-2 block font-medium text-purple-800">
+                        Select Project
+                    </label>
+
+                    <select
+                        value={selectedProject}
+                        onChange={handleProjectChange}
+                        required
+                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500"
+                    >
+
+                        <option value="">
+                            {loadingProjects
+                                ? "Loading projects..."
+                                : projects.length === 0
+                                    ? "No projects available"
+                                    : "Choose a project"}
+                        </option>
+
+                        {projects.map((project) => (
+
+                            <option
+                                key={project._id}
+                                value={project._id}
+                            >
+                                {project.name}
+                            </option>
+
+                        ))}
+
+                    </select>
+
+                    {/* ASSIGN MEMBER */}
+
+                    <label className="mb-2 block font-medium text-purple-800">
+                        Assign Team Member
+                    </label>
+
+                    <select
+                        value={assignedTo}
+                        onChange={(e) => setAssignedTo(e.target.value)}
+                        required
+                        disabled={
+                            !selectedProject ||
+                            allocatedMembers.length === 0
+                        }
+                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500 disabled:bg-gray-100"
+                    >
+
+                        <option value="">
+                            {!selectedProject
+                                ? "Select a project first"
+                                : allocatedMembers.length === 0
+                                    ? "No members allocated to this project"
+                                    : "Choose a team member"}
+                        </option>
+
+                        {allocatedMembers.map((member) => (
+
+                            <option
+                                key={member._id}
+                                value={member._id}
+                            >
+                                {member.name} - {member.role}
+                            </option>
+
+                        ))}
+
+                    </select>
+
                     {/* DUE DATE */}
+
+                    <label className="mb-2 block font-medium text-purple-800">
+                        Due Date
+                    </label>
+
                     <input
                         type="date"
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
-                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                        required
+                        className="mb-4 w-full rounded-lg border border-purple-200 px-4 py-3 outline-none focus:border-purple-500"
                     />
+
+                    {/* BUTTONS */}
 
                     <div className="flex gap-3">
 
@@ -201,18 +420,15 @@ function Tasks() {
                         </button>
 
                         {editId && (
+
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setEditId(null);
-                                    setTitle("");
-                                    setDescription("");
-                                    setDueDate("");
-                                }}
+                                onClick={resetForm}
                                 className="rounded-lg bg-gray-500 px-5 py-3 font-medium text-white hover:bg-gray-600"
                             >
                                 Cancel
                             </button>
+
                         )}
 
                     </div>
@@ -220,6 +436,7 @@ function Tasks() {
                 </form>
 
                 {/* TASK LIST */}
+
                 <div className="rounded-xl bg-white p-6 shadow-md">
 
                     <h2 className="mb-5 text-xl font-semibold text-purple-800">
@@ -227,9 +444,11 @@ function Tasks() {
                     </h2>
 
                     {tasks.length === 0 ? (
+
                         <p className="py-6 text-center text-gray-500">
                             No tasks found. Add your first task!
                         </p>
+
                     ) : (
 
                         <div className="space-y-4">
@@ -255,14 +474,24 @@ function Tasks() {
                                             {task.description}
                                         </p>
 
+                                        <p className="mt-2 text-sm font-medium text-purple-700">
+                                            Project: {task.project_id?.name || "Not available"}
+                                        </p>
+
+                                        <p className="mt-1 text-sm font-medium text-purple-700">
+                                            Assigned To: {task.assigned_to?.name || "Not available"}
+                                        </p>
+
                                         <p className="mt-2 text-sm text-purple-600">
                                             Created: {new Date(task.createdAt).toLocaleDateString("en-IN")}
                                         </p>
 
                                         {task.dueDate && (
+
                                             <p className="mt-1 text-sm font-medium text-purple-700">
                                                 Due Date: {new Date(task.dueDate).toLocaleDateString("en-IN")}
                                             </p>
+
                                         )}
 
                                         <p className={`mt-2 text-sm font-medium ${
@@ -278,6 +507,7 @@ function Tasks() {
                                     <div className="flex flex-wrap gap-2">
 
                                         <button
+                                            type="button"
                                             onClick={() => toggleTask(task)}
                                             className="rounded-md bg-green-600 px-3 py-2 text-sm text-white hover:bg-green-700"
                                         >
@@ -285,6 +515,7 @@ function Tasks() {
                                         </button>
 
                                         <button
+                                            type="button"
                                             onClick={() => editTask(task)}
                                             className="rounded-md bg-yellow-500 px-3 py-2 text-sm text-white hover:bg-yellow-600"
                                         >
@@ -292,6 +523,7 @@ function Tasks() {
                                         </button>
 
                                         <button
+                                            type="button"
                                             onClick={() => deleteTask(task._id)}
                                             className="rounded-md bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
                                         >

@@ -26,6 +26,8 @@ const registerUser = async(req, res) =>{
         }
 
         const hasedpassword = await bcrypt.hash(password, 10);
+        
+        
         const data = new User({
             name,
             email,

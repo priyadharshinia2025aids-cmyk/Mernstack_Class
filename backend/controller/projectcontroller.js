@@ -1,17 +1,37 @@
-
 const Project = require("../models/project");
+const Team = require("../models/team");
 
 // ADD PROJECT
 const addProject = async (req, res) => {
     try {
-        const { name, description, startDate, dueDate } = req.body;
+        const {
+            name,
+            description,
+            startDate,
+            dueDate,
+            teamMembers = []
+        } = req.body;
+
+        // Validate team members
+        const members = await Team.find({
+            _id: { $in: teamMembers },
+            user_id: req.user.id
+        });
+
+        if (members.length !== new Set(teamMembers).size) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid team members selected"
+            });
+        }
 
         const project = await Project.create({
             user_id: req.user.id,
             name,
             description,
             startDate,
-            dueDate: dueDate || null
+            dueDate: dueDate || null,
+            teamMembers
         });
 
         res.status(201).json({
@@ -33,7 +53,7 @@ const getProjects = async (req, res) => {
     try {
         const projects = await Project.find({
             user_id: req.user.id
-        });
+        }).populate("teamMembers", "name email role phone");
 
         res.status(200).json({
             success: true,
@@ -81,7 +101,15 @@ const deleteProject = async (req, res) => {
 // UPDATE PROJECT
 const updateProject = async (req, res) => {
     try {
-        const { id, name, description, status, startDate, dueDate } = req.body;
+        const {
+            id,
+            name,
+            description,
+            status,
+            startDate,
+            dueDate,
+            teamMembers
+        } = req.body;
 
         const updateData = {
             name,
@@ -91,14 +119,34 @@ const updateProject = async (req, res) => {
             dueDate: dueDate || null
         };
 
+        // Update team allocation only if provided
+        if (teamMembers !== undefined) {
+            const members = await Team.find({
+                _id: { $in: teamMembers },
+                user_id: req.user.id
+            });
+
+            if (members.length !== new Set(teamMembers).size) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid team members selected"
+                });
+            }
+
+            updateData.teamMembers = teamMembers;
+        }
+
         const project = await Project.findOneAndUpdate(
             {
                 _id: id,
                 user_id: req.user.id
             },
             updateData,
-            { new: true, runValidators: true }
-        );
+            {
+                new: true,
+                runValidators: true
+            }
+        ).populate("teamMembers", "name email role phone");
 
         if (!project) {
             return res.status(404).json({

@@ -5,6 +5,8 @@ import API from "../components/formSchema/api";
 function Projects() {
 
     const [projects, setProjects] = useState([]);
+    const [teamMembers, setTeamMembers] = useState([]);
+    const [selectedMembers, setSelectedMembers] = useState([]);
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
@@ -38,9 +40,46 @@ function Projects() {
         }
     };
 
+    // GET TEAM MEMBERS
+    const getTeamMembers = async () => {
+        try {
+            const response = await API.get(
+                "/api/team/get",
+                config
+            );
+
+            if (response.data.success) {
+                setTeamMembers(response.data.data);
+            }
+
+        } catch (error) {
+            console.log(error.response?.data?.message || error.message);
+        }
+    };
+
     useEffect(() => {
         getProjects();
+        getTeamMembers();
     }, []);
+
+    // SELECT / DESELECT TEAM MEMBER
+    const handleMemberSelect = (id) => {
+        setSelectedMembers((previous) =>
+            previous.includes(id)
+                ? previous.filter((memberId) => memberId !== id)
+                : [...previous, id]
+        );
+    };
+
+    // RESET FORM
+    const resetForm = () => {
+        setName("");
+        setDescription("");
+        setStartDate("");
+        setDueDate("");
+        setSelectedMembers([]);
+        setEditId(null);
+    };
 
     // ADD / UPDATE PROJECT
     const handleSubmit = async (e) => {
@@ -52,7 +91,8 @@ function Projects() {
                 name,
                 description,
                 startDate,
-                dueDate
+                dueDate,
+                teamMembers: selectedMembers
             };
 
             if (editId) {
@@ -79,12 +119,7 @@ function Projects() {
                 alert(response.data.message);
             }
 
-            setName("");
-            setDescription("");
-            setStartDate("");
-            setDueDate("");
-            setEditId(null);
-
+            resetForm();
             getProjects();
 
         } catch (error) {
@@ -109,6 +144,12 @@ function Projects() {
             project.dueDate
                 ? project.dueDate.split("T")[0]
                 : ""
+        );
+
+        setSelectedMembers(
+            (project.teamMembers || []).map((member) =>
+                typeof member === "object" ? member._id : member
+            )
         );
     };
 
@@ -138,15 +179,6 @@ function Projects() {
         } catch (error) {
             alert(error.response?.data?.message || "Delete failed");
         }
-    };
-
-    // CANCEL EDIT
-    const cancelEdit = () => {
-        setEditId(null);
-        setName("");
-        setDescription("");
-        setStartDate("");
-        setDueDate("");
     };
 
     // UPDATE STATUS
@@ -276,6 +308,62 @@ function Projects() {
 
                         </div>
 
+                        {/* TEAM ALLOCATION */}
+
+                        <div className="mt-6">
+
+                            <label className="mb-3 block font-semibold text-purple-800">
+                                Allocate Team Members
+                            </label>
+
+                            {teamMembers.length === 0 ? (
+
+                                <p className="rounded-lg bg-purple-50 p-4 text-sm text-purple-600">
+                                    No team members available. Please add team members first.
+                                </p>
+
+                            ) : (
+
+                                <div className="grid grid-cols-1 gap-3 rounded-xl border border-purple-200 p-4 sm:grid-cols-2">
+
+                                    {teamMembers.map((member) => (
+
+                                        <label
+                                            key={member._id}
+                                            className="flex cursor-pointer items-center gap-3 rounded-lg bg-purple-50 p-3 hover:bg-purple-100"
+                                        >
+
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedMembers.includes(member._id)}
+                                                onChange={() => handleMemberSelect(member._id)}
+                                                className="h-4 w-4 accent-purple-600"
+                                            />
+
+                                            <div>
+                                                <p className="font-semibold text-purple-900">
+                                                    {member.name}
+                                                </p>
+
+                                                <p className="text-sm text-purple-600">
+                                                    {member.role}
+                                                </p>
+                                            </div>
+
+                                        </label>
+
+                                    ))}
+
+                                </div>
+
+                            )}
+
+                            <p className="mt-2 text-sm text-purple-600">
+                                Selected Members: {selectedMembers.length}
+                            </p>
+
+                        </div>
+
                         <div className="mt-6 flex flex-wrap gap-3">
 
                             <button
@@ -288,7 +376,7 @@ function Projects() {
                             {editId && (
                                 <button
                                     type="button"
-                                    onClick={cancelEdit}
+                                    onClick={resetForm}
                                     className="rounded-lg bg-gray-200 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-300"
                                 >
                                     Cancel
@@ -383,6 +471,47 @@ function Projects() {
                                                     : "Not set"
                                             }
                                         </p>
+
+                                    </div>
+
+                                    {/* ALLOCATED TEAM MEMBERS */}
+
+                                    <div className="mt-4 border-t border-purple-100 pt-4">
+
+                                        <h4 className="mb-2 font-semibold text-purple-900">
+                                            Team Members
+                                        </h4>
+
+                                        {project.teamMembers?.length > 0 ? (
+
+                                            <div className="space-y-2">
+
+                                                {project.teamMembers.map((member) => (
+
+                                                    <div
+                                                        key={member._id}
+                                                        className="rounded-lg bg-purple-50 p-2"
+                                                    >
+                                                        <p className="font-medium text-purple-800">
+                                                            {member.name}
+                                                        </p>
+
+                                                        <p className="text-xs text-purple-600">
+                                                            {member.role}
+                                                        </p>
+                                                    </div>
+
+                                                ))}
+
+                                            </div>
+
+                                        ) : (
+
+                                            <p className="text-sm text-gray-500">
+                                                No team members allocated
+                                            </p>
+
+                                        )}
 
                                     </div>
 

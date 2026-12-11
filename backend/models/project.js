@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const projectSchema = new mongoose.Schema({
@@ -33,6 +32,11 @@ const projectSchema = new mongoose.Schema({
         type: Date,
         default: null
     },
+
+    teamMembers: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Team"
+    }],
 
     createdAt: {
         type: Date,
